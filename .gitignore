@@ -1,0 +1,20 @@
+# Local runtime data
+data/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Environment and local tooling
+.env
+.env.*
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# OS/editor noise
+.DS_Store
+Thumbs.db

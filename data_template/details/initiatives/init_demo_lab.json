@@ -1,0 +1,45 @@
+{
+  "settings": {
+    "visible_months": 2,
+    "start_week": null
+  },
+  "resources": [
+    {
+      "id": "local_res_demo_casey",
+      "name": "Casey Sample",
+      "role": "AI Engineer",
+      "color": "#22c55e",
+      "active": true,
+      "order": 1
+    }
+  ],
+  "epics": [
+    {
+      "id": "epic_demo_research",
+      "title": "Research track",
+      "description": "Explore and validate a reusable technical pattern",
+      "color": "#22c55e",
+      "order": 1,
+      "collapsed": false
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task_demo_benchmark",
+      "epic_id": "epic_demo_research",
+      "title": "Run benchmark",
+      "description": "Compare two implementation options",
+      "status": "active",
+      "order": 1
+    }
+  ],
+  "assignments": [
+    {
+      "id": "assign_demo_lab_001",
+      "task_id": "task_demo_benchmark",
+      "resource_id": "local_res_demo_casey",
+      "week": "2026-W25",
+      "notes": ""
+    }
+  ]
+}

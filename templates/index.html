@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Planificación de Equipo</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}">
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div>
+          <div class="brand-mark">
+            <img src="/assets/logo.png" alt="GFT Technologies">
+            <span>Planning Hub</span>
+          </div>
+          <p class="eyebrow">Planificación</p>
+          <h1>Equipo y asignaciones</h1>
+          <p id="dateRange" class="date-range">Cargando rango...</p>
+        </div>
+        <div class="topbar-actions">
+          <label class="select-label" for="visibleMonths">Horizonte</label>
+          <select id="visibleMonths">
+            <option value="6">6 meses</option>
+            <option value="7">7 meses</option>
+            <option value="9">9 meses</option>
+            <option value="12">12 meses</option>
+            <option value="18">18 meses</option>
+          </select>
+          <button class="secondary-button" id="refreshButton" type="button">Actualizar</button>
+        </div>
+      </header>
+
+      <main>
+        <section class="summary-grid">
+          <article class="metric-panel project-accent">
+            <span>Proyectos</span>
+            <strong id="projectCount">0</strong>
+          </article>
+          <article class="metric-panel initiative-accent">
+            <span>Iniciativas</span>
+            <strong id="initiativeCount">0</strong>
+          </article>
+          <article class="metric-panel resource-accent">
+            <span>Recursos activos</span>
+            <strong id="resourceCount">0</strong>
+          </article>
+        </section>
+
+        <section class="panel capacity-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Capacidad</p>
+              <h2>Resumen mensual</h2>
+            </div>
+          </div>
+          <div id="capacityWarnings" class="capacity-list"></div>
+        </section>
+
+        <section class="planner-grid">
+          <article class="panel planner-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Planificación</p>
+                <h2>Proyectos</h2>
+              </div>
+              <button class="primary-button" data-open-manager="projects" type="button">Añadir proyecto</button>
+            </div>
+            <div id="projectsPlanning" class="table-host"></div>
+          </article>
+
+          <article class="panel planner-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Planificación</p>
+                <h2>Iniciativas</h2>
+              </div>
+              <button class="primary-button green" data-open-manager="initiatives" type="button">Añadir iniciativa</button>
+            </div>
+            <div id="initiativesPlanning" class="table-host"></div>
+          </article>
+        </section>
+
+        <section class="management-grid">
+          <article class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Equipo</p>
+                <h2>Recursos</h2>
+              </div>
+              <button class="primary-button violet" data-open-manager="resources" type="button">Añadir recurso</button>
+            </div>
+            <div id="resourcesPanel" class="manager-list"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Portafolio</p>
+                <h2>Proyectos</h2>
+              </div>
+            </div>
+            <div id="projectsPanel" class="manager-list"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Mejora interna</p>
+                <h2>Iniciativas</h2>
+              </div>
+            </div>
+            <div id="initiativesPanel" class="manager-list"></div>
+          </article>
+        </section>
+      </main>
+    </div>
+
+    <div id="modalBackdrop" class="modal-backdrop hidden" aria-hidden="true">
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-heading">
+          <div>
+            <p id="modalKicker" class="eyebrow">Asignación</p>
+            <h2 id="modalTitle">Editar</h2>
+          </div>
+          <button class="icon-button" id="closeModal" type="button" aria-label="Cerrar">x</button>
+        </div>
+        <div id="modalBody"></div>
+      </section>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+    <script src="{{ url_for('static', path='/app.js') }}"></script>
+  </body>
+</html>

@@ -1,0 +1,76 @@
+{
+  "settings": {
+    "visible_months": 3,
+    "start_week": null
+  },
+  "resources": [
+    {
+      "id": "local_res_demo_alex",
+      "name": "Alex Demo",
+      "role": "Project Lead",
+      "color": "#4f46e5",
+      "active": true,
+      "order": 1
+    },
+    {
+      "id": "local_res_demo_jordan",
+      "name": "Jordan Example",
+      "role": "Data Engineer",
+      "color": "#0ea5e9",
+      "active": true,
+      "order": 2
+    }
+  ],
+  "epics": [
+    {
+      "id": "epic_demo_discovery",
+      "title": "Discovery",
+      "description": "Scope the opportunity and confirm target outcomes",
+      "color": "#4f46e5",
+      "order": 1,
+      "collapsed": false
+    },
+    {
+      "id": "epic_demo_delivery",
+      "title": "Delivery",
+      "description": "Build and validate the first usable increment",
+      "color": "#0ea5e9",
+      "order": 2,
+      "collapsed": false
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task_demo_scope",
+      "epic_id": "epic_demo_discovery",
+      "title": "Define scope",
+      "description": "Document goals, constraints and success criteria",
+      "status": "done",
+      "order": 1
+    },
+    {
+      "id": "task_demo_architecture",
+      "epic_id": "epic_demo_delivery",
+      "title": "Prepare architecture",
+      "description": "Draft the initial technical approach",
+      "status": "active",
+      "order": 1
+    }
+  ],
+  "assignments": [
+    {
+      "id": "assign_demo_001",
+      "task_id": "task_demo_scope",
+      "resource_id": "local_res_demo_alex",
+      "week": "2026-W25",
+      "notes": "Completed in kickoff"
+    },
+    {
+      "id": "assign_demo_002",
+      "task_id": "task_demo_architecture",
+      "resource_id": "local_res_demo_jordan",
+      "week": "2026-W26",
+      "notes": ""
+    }
+  ]
+}

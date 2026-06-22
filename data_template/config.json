@@ -1,0 +1,90 @@
+{
+  "settings": {
+    "visible_months": 7
+  },
+  "resources": [
+    {
+      "id": "res_demo_alex",
+      "name": "Alex Demo",
+      "role": "Project Lead",
+      "color": "#4f46e5",
+      "active": true,
+      "order": 1
+    },
+    {
+      "id": "res_demo_jordan",
+      "name": "Jordan Example",
+      "role": "Data Engineer",
+      "color": "#0ea5e9",
+      "active": true,
+      "order": 2
+    },
+    {
+      "id": "res_demo_casey",
+      "name": "Casey Sample",
+      "role": "AI Engineer",
+      "color": "#22c55e",
+      "active": true,
+      "order": 3
+    }
+  ],
+  "projects": [
+    {
+      "id": "proj_demo_alpha",
+      "name": "Demo Alpha Platform",
+      "client": "Example Client",
+      "status": "active",
+      "documentation_url": "https://example.com/demo-alpha-docs",
+      "color": "#0ea5e9",
+      "order": 1
+    },
+    {
+      "id": "proj_demo_beta",
+      "name": "Demo Beta Automation",
+      "client": "Sample Industries",
+      "status": "active",
+      "documentation_url": "",
+      "color": "#f97316",
+      "order": 2
+    }
+  ],
+  "initiatives": [
+    {
+      "id": "init_demo_lab",
+      "name": "Demo AI Lab",
+      "description": "Internal research and enablement initiative",
+      "status": "active",
+      "color": "#22c55e",
+      "order": 1
+    }
+  ],
+  "allocations": [
+    {
+      "id": "alloc_demo_001",
+      "type": "project",
+      "item_id": "proj_demo_alpha",
+      "resource_id": "res_demo_alex",
+      "month": "2026-06",
+      "percentage": 50,
+      "notes": "Initial planning"
+    },
+    {
+      "id": "alloc_demo_002",
+      "type": "project",
+      "item_id": "proj_demo_alpha",
+      "resource_id": "res_demo_jordan",
+      "month": "2026-07",
+      "percentage": 75,
+      "notes": ""
+    },
+    {
+      "id": "alloc_demo_003",
+      "type": "initiative",
+      "item_id": "init_demo_lab",
+      "resource_id": "res_demo_casey",
+      "month": "2026-06",
+      "percentage": 25,
+      "notes": ""
+    }
+  ]
+}
