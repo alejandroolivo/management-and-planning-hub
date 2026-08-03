@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Planificación de Equipo</title>
-    <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}?v=20260728-kanban">
   </head>
   <body>
     <div class="app-shell">
@@ -31,7 +31,13 @@
         </div>
       </header>
 
+      <nav class="view-tabs" aria-label="Vistas principales">
+        <button class="view-tab active" type="button" data-view-tab="planning">Planificación</button>
+        <button class="view-tab" type="button" data-view-tab="kanban">Kanban personal</button>
+      </nav>
+
       <main>
+        <section id="planningView" class="app-view active">
         <section class="summary-grid">
           <article class="metric-panel project-accent">
             <span>Proyectos</span>
@@ -113,6 +119,20 @@
             <div id="initiativesPanel" class="manager-list"></div>
           </article>
         </section>
+        </section>
+
+        <section id="kanbanView" class="app-view">
+          <article class="panel kanban-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Tareas personales</p>
+                <h2>Kanban</h2>
+              </div>
+              <button class="primary-button violet" id="addKanbanTaskButton" type="button">Añadir tarea</button>
+            </div>
+            <div id="kanbanBoard" class="kanban-board"></div>
+          </article>
+        </section>
       </main>
     </div>
 
@@ -130,6 +150,6 @@
     </div>
 
     <div id="toast" class="toast hidden"></div>
-    <script src="{{ url_for('static', path='/app.js') }}"></script>
+    <script src="{{ url_for('static', path='/app.js') }}?v=20260728-kanban"></script>
   </body>
 </html>

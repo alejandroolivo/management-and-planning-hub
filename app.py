@@ -21,6 +21,7 @@ DATA_DIR = BASE_DIR / "data"
 CONFIG_PATH = DATA_DIR / "config.json"
 DETAILS_DIR = DATA_DIR / "details"
 ALLOWED_PERCENTAGES = {20, 25, 33, 50, 75, 100}
+KANBAN_STATUSES = {"todo", "in_progress", "blocked", "completed"}
 ID_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 
 
@@ -66,6 +67,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         }
     ],
     "allocations": [],
+    "kanban_tasks": [],
 }
 
 
@@ -117,6 +119,15 @@ class AllocationPayload(BaseModel):
 
 class SettingsPayload(BaseModel):
     visible_months: int = Field(ge=1, le=36)
+
+
+class KanbanTaskPayload(BaseModel):
+    title: str = Field(min_length=1, max_length=180)
+    description: str = Field(default="", max_length=500)
+    status: str = Field(default="todo", pattern=r"^(todo|in_progress|blocked|completed)$")
+    related_type: str = Field(default="", pattern=r"^(|project|initiative)$")
+    related_id: str = Field(default="", max_length=120)
+    order: int | None = None
 
 
 class DetailSettingsPayload(BaseModel):
@@ -185,11 +196,11 @@ def save_config(config: dict[str, Any]) -> None:
 
 def normalize_config(config: dict[str, Any]) -> dict[str, Any]:
     merged = deepcopy(DEFAULT_CONFIG)
-    for key in ["settings", "resources", "projects", "initiatives", "allocations"]:
+    for key in ["settings", "resources", "projects", "initiatives", "allocations", "kanban_tasks"]:
         if key in config:
             merged[key] = config[key]
     merged["settings"] = {**DEFAULT_CONFIG["settings"], **config.get("settings", {})}
-    for collection in ["resources", "projects", "initiatives"]:
+    for collection in ["resources", "projects", "initiatives", "kanban_tasks"]:
         merged[collection] = sorted(merged.get(collection, []), key=lambda item: item.get("order", 9999))
     return merged
 
@@ -225,10 +236,18 @@ def delete_item(config: dict[str, Any], collection: str, item_id: str) -> dict[s
         config["allocations"] = [
             a for a in config["allocations"] if not (a["type"] == "project" and a["item_id"] == item_id)
         ]
+        for task in config.get("kanban_tasks", []):
+            if task.get("related_type") == "project" and task.get("related_id") == item_id:
+                task["related_type"] = ""
+                task["related_id"] = ""
     elif collection == "initiatives":
         config["allocations"] = [
             a for a in config["allocations"] if not (a["type"] == "initiative" and a["item_id"] == item_id)
         ]
+        for task in config.get("kanban_tasks", []):
+            if task.get("related_type") == "initiative" and task.get("related_id") == item_id:
+                task["related_type"] = ""
+                task["related_id"] = ""
     return item
 
 
@@ -240,6 +259,17 @@ def validate_allocation(config: dict[str, Any], payload: AllocationPayload) -> N
     find_item(config, "resources", payload.resource_id)
     collection = "projects" if payload.type == "project" else "initiatives"
     find_item(config, collection, payload.item_id)
+
+
+def validate_kanban_task(config: dict[str, Any], payload: KanbanTaskPayload) -> None:
+    if payload.status not in KANBAN_STATUSES:
+        raise HTTPException(status_code=400, detail="Invalid Kanban status")
+    if not payload.related_type and not payload.related_id:
+        return
+    if not payload.related_type or not payload.related_id:
+        raise HTTPException(status_code=400, detail="Related type and related id must be provided together")
+    collection = "projects" if payload.related_type == "project" else "initiatives"
+    find_item(config, collection, payload.related_id)
 
 
 def validate_item_type(item_type: str) -> None:
@@ -521,6 +551,42 @@ async def update_settings(payload: SettingsPayload) -> dict[str, Any]:
     config["settings"]["visible_months"] = payload.visible_months
     save_config(config)
     return config["settings"]
+
+
+@app.post("/api/kanban/tasks")
+async def create_kanban_task(payload: KanbanTaskPayload) -> dict[str, Any]:
+    config = load_config()
+    validate_kanban_task(config, payload)
+    task = payload.model_dump()
+    task["id"] = generate_id("kanban")
+    if task["order"] is None:
+        sibling_tasks = [entry for entry in config["kanban_tasks"] if entry.get("status") == task["status"]]
+        task["order"] = next_order(sibling_tasks)
+    config["kanban_tasks"].append(task)
+    save_config(config)
+    return task
+
+
+@app.put("/api/kanban/tasks/{task_id}")
+async def update_kanban_task(task_id: str, payload: KanbanTaskPayload) -> dict[str, Any]:
+    config = load_config()
+    task = find_item(config, "kanban_tasks", task_id)
+    validate_kanban_task(config, payload)
+    updates = payload.model_dump()
+    if updates["order"] is None:
+        sibling_tasks = [entry for entry in config["kanban_tasks"] if entry.get("status") == updates["status"]]
+        updates["order"] = task.get("order", next_order(sibling_tasks))
+    task.update(updates)
+    save_config(config)
+    return task
+
+
+@app.delete("/api/kanban/tasks/{task_id}")
+async def remove_kanban_task(task_id: str) -> dict[str, Any]:
+    config = load_config()
+    task = delete_item(config, "kanban_tasks", task_id)
+    save_config(config)
+    return {"deleted": task["id"]}
 
 
 @app.get("/api/details/{item_type}/{item_id}")

@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Detalle · {{ item_name }}</title>
-    <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}?v=20260728-kanban">
   </head>
   <body
     data-item-type="{{ item_type }}"
@@ -87,6 +87,6 @@
     </div>
 
     <div id="toast" class="toast hidden"></div>
-    <script src="{{ url_for('static', path='/detail.js') }}"></script>
+    <script src="{{ url_for('static', path='/detail.js') }}?v=20260728-kanban"></script>
   </body>
 </html>

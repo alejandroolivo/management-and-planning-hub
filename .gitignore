@@ -6,6 +6,7 @@ __pycache__/
 *.py[cod]
 .venv/
 venv/
+.vscode
 
 # Environment and local tooling
 .env

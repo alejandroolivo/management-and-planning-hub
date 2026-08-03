@@ -1,4 +1,10 @@
 const ALLOWED_PERCENTAGES = [20, 25, 33, 50, 75, 100];
+const KANBAN_STATUSES = [
+  { id: "todo", label: "To Do" },
+  { id: "in_progress", label: "In Progress" },
+  { id: "blocked", label: "Blocked" },
+  { id: "completed", label: "Completed" },
+];
 const MONTH_FORMATTER = new Intl.DateTimeFormat("es-ES", { month: "short", year: "numeric" });
 const LONG_MONTH_FORMATTER = new Intl.DateTimeFormat("es-ES", { month: "long", year: "numeric" });
 
@@ -27,6 +33,10 @@ function bindGlobalEvents() {
   document.querySelectorAll("[data-open-manager]").forEach((button) => {
     button.addEventListener("click", () => openManagerModal(button.dataset.openManager));
   });
+  document.querySelectorAll("[data-view-tab]").forEach((button) => {
+    button.addEventListener("click", () => switchView(button.dataset.viewTab));
+  });
+  $("#addKanbanTaskButton").addEventListener("click", () => openKanbanTaskModal());
 
   $("#closeModal").addEventListener("click", closeModal);
   $("#modalBackdrop").addEventListener("click", (event) => {
@@ -86,6 +96,15 @@ function renderDashboard() {
   renderResourcesPanel();
   renderProjectsPanel();
   renderInitiativesPanel();
+  renderKanbanBoard();
+}
+
+function switchView(view) {
+  document.querySelectorAll("[data-view-tab]").forEach((button) => {
+    button.classList.toggle("active", button.dataset.viewTab === view);
+  });
+  $("#planningView").classList.toggle("active", view === "planning");
+  $("#kanbanView").classList.toggle("active", view === "kanban");
 }
 
 function calculateMonths(count) {
@@ -328,6 +347,186 @@ function renderInitiativesPanel() {
       }),
     )
     .join("");
+}
+
+function renderKanbanBoard() {
+  const host = $("#kanbanBoard");
+  const tasks = sorted(config.kanban_tasks || []);
+  host.innerHTML = KANBAN_STATUSES.map((status) => renderKanbanColumn(status, tasks)).join("");
+  bindKanbanDragEvents();
+}
+
+function renderKanbanColumn(status, tasks) {
+  const columnTasks = tasks.filter((task) => task.status === status.id);
+  const cards = columnTasks.length
+    ? columnTasks.map(renderKanbanCard).join("")
+    : `<div class="kanban-empty">Sin tareas</div>`;
+
+  return `
+    <section class="kanban-column" data-kanban-status="${status.id}">
+      <header class="kanban-column-header">
+        <span>${status.label}</span>
+        <strong>${columnTasks.length}</strong>
+      </header>
+      <div class="kanban-column-body">
+        ${cards}
+      </div>
+    </section>
+  `;
+}
+
+function renderKanbanCard(task) {
+  const relation = getKanbanRelation(task);
+  return `
+    <article class="kanban-card" draggable="true" data-kanban-task-id="${task.id}">
+      <div class="kanban-card-heading">
+        <strong>${escapeHtml(task.title)}</strong>
+        <button class="row-icon-button" type="button" title="Editar" aria-label="Editar" onclick="openKanbanTaskModal('${task.id}')">&#9881;</button>
+      </div>
+      ${task.description ? `<p>${escapeHtml(task.description)}</p>` : ""}
+      <div class="kanban-card-footer">
+        ${relation ? `<span class="kanban-tag" style="--tag-color:${escapeAttribute(relation.color)}">${escapeHtml(relation.label)}</span>` : `<span class="kanban-tag neutral">Sin relación</span>`}
+      </div>
+    </article>
+  `;
+}
+
+function bindKanbanDragEvents() {
+  document.querySelectorAll(".kanban-card").forEach((card) => {
+    card.addEventListener("dragstart", (event) => {
+      event.dataTransfer.setData("text/plain", card.dataset.kanbanTaskId);
+      card.classList.add("dragging");
+    });
+    card.addEventListener("dragend", () => card.classList.remove("dragging"));
+  });
+
+  document.querySelectorAll(".kanban-column").forEach((column) => {
+    column.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      column.classList.add("drag-over");
+    });
+    column.addEventListener("dragleave", () => column.classList.remove("drag-over"));
+    column.addEventListener("drop", async (event) => {
+      event.preventDefault();
+      column.classList.remove("drag-over");
+      const taskId = event.dataTransfer.getData("text/plain");
+      await moveKanbanTaskToStatus(taskId, column.dataset.kanbanStatus);
+    });
+  });
+}
+
+async function moveKanbanTaskToStatus(taskId, status) {
+  const task = findById("kanban_tasks", taskId);
+  if (!task || task.status === status) return;
+  const payload = {
+    ...kanbanTaskPayload(task),
+    status,
+    order: nextKanbanOrder(status),
+  };
+
+  try {
+    await apiRequest(`/api/kanban/tasks/${taskId}`, { method: "PUT", body: payload });
+    await loadConfig();
+    showToast("Tarea movida");
+  } catch (error) {
+    showToast(error.message);
+  }
+}
+
+function openKanbanTaskModal(id = null) {
+  const task = id ? findById("kanban_tasks", id) : null;
+  modalContext = { mode: "kanban", id };
+
+  $("#modalKicker").textContent = "Kanban personal";
+  $("#modalTitle").textContent = task ? "Editar tarea" : "Añadir tarea";
+  $("#modalBody").innerHTML = renderKanbanTaskForm(task);
+  openModal();
+}
+
+function renderKanbanTaskForm(task) {
+  return `
+    <form class="form-grid" onsubmit="saveKanbanTask(event)">
+      <div class="field full">
+        <label for="kanbanTitle">Título</label>
+        <input id="kanbanTitle" required maxlength="180" value="${escapeAttribute(task?.title || "")}">
+      </div>
+      <div class="field full">
+        <label for="kanbanDescription">Descripción</label>
+        <textarea id="kanbanDescription" maxlength="500" placeholder="Opcional">${escapeHtml(task?.description || "")}</textarea>
+      </div>
+      <div class="field">
+        <label for="kanbanStatus">Estado</label>
+        <select id="kanbanStatus">
+          ${kanbanStatusOptions(task?.status || "todo")}
+        </select>
+      </div>
+      <div class="field">
+        <label for="kanbanOrder">Orden</label>
+        <input id="kanbanOrder" type="number" min="1" step="1" value="${task?.order || nextKanbanOrder(task?.status || "todo")}">
+      </div>
+      <div class="field">
+        <label for="kanbanRelatedType">Relación</label>
+        <select id="kanbanRelatedType" onchange="renderKanbanRelatedSelector()">
+          <option value="" ${!task?.related_type ? "selected" : ""}>Sin relación</option>
+          <option value="project" ${task?.related_type === "project" ? "selected" : ""}>Proyecto</option>
+          <option value="initiative" ${task?.related_type === "initiative" ? "selected" : ""}>Iniciativa</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="kanbanRelatedId">Proyecto / iniciativa</label>
+        <select id="kanbanRelatedId">
+          ${kanbanRelatedOptions(task?.related_type || "", task?.related_id || "")}
+        </select>
+      </div>
+      <div class="modal-actions full">
+        ${task ? `<button class="danger-button" type="button" onclick="deleteKanbanTask()">Eliminar</button>` : ""}
+        <button class="secondary-button" type="button" onclick="closeModal()">Cancelar</button>
+        <button class="primary-button" type="submit">Guardar</button>
+      </div>
+    </form>
+  `;
+}
+
+function renderKanbanRelatedSelector() {
+  const type = $("#kanbanRelatedType").value;
+  $("#kanbanRelatedId").innerHTML = kanbanRelatedOptions(type, "");
+}
+
+async function saveKanbanTask(event) {
+  event.preventDefault();
+  const payload = {
+    title: $("#kanbanTitle").value.trim(),
+    description: $("#kanbanDescription").value.trim(),
+    status: $("#kanbanStatus").value,
+    related_type: $("#kanbanRelatedType").value,
+    related_id: $("#kanbanRelatedType").value ? $("#kanbanRelatedId").value : "",
+    order: Number($("#kanbanOrder").value),
+  };
+  const url = modalContext.id ? `/api/kanban/tasks/${modalContext.id}` : "/api/kanban/tasks";
+  const method = modalContext.id ? "PUT" : "POST";
+
+  try {
+    await apiRequest(url, { method, body: payload });
+    closeModal();
+    await loadConfig();
+    switchView("kanban");
+    showToast("Tarea guardada");
+  } catch (error) {
+    showToast(error.message);
+  }
+}
+
+async function deleteKanbanTask() {
+  if (!confirm("¿Eliminar esta tarea personal?")) return;
+  try {
+    await apiRequest(`/api/kanban/tasks/${modalContext.id}`, { method: "DELETE" });
+    closeModal();
+    await loadConfig();
+    switchView("kanban");
+    showToast("Tarea eliminada");
+  } catch (error) {
+    showToast(error.message);
+  }
 }
 
 function renderManagerRow({ collection, item, title, subtitle, inactive = false, index, total }) {
@@ -687,6 +886,49 @@ function itemPayloadForCollection(collection, item) {
   };
 }
 
+function kanbanTaskPayload(task) {
+  return {
+    title: task.title,
+    description: task.description || "",
+    status: task.status || "todo",
+    related_type: task.related_type || "",
+    related_id: task.related_id || "",
+    order: task.order,
+  };
+}
+
+function kanbanStatusOptions(selected) {
+  return KANBAN_STATUSES.map(
+    (status) => `<option value="${status.id}" ${status.id === selected ? "selected" : ""}>${status.label}</option>`,
+  ).join("");
+}
+
+function kanbanRelatedOptions(type, selectedId) {
+  if (!type) return `<option value="">Sin relación</option>`;
+  const items = type === "project" ? sorted(config.projects) : sorted(config.initiatives);
+  if (!items.length) return `<option value="">No hay opciones</option>`;
+  return items
+    .map((item) => `<option value="${item.id}" ${item.id === selectedId ? "selected" : ""}>${escapeHtml(item.name)}</option>`)
+    .join("");
+}
+
+function getKanbanRelation(task) {
+  if (!task.related_type || !task.related_id) return null;
+  const collection = task.related_type === "project" ? "projects" : "initiatives";
+  const item = findById(collection, task.related_id);
+  if (!item) return null;
+  return {
+    label: item.name,
+    color: item.color || "#94a3b8",
+  };
+}
+
+function nextKanbanOrder(status) {
+  const tasks = (config.kanban_tasks || []).filter((task) => task.status === status);
+  const orders = tasks.map((task) => Number(task.order || 0));
+  return (orders.length ? Math.max(...orders) : 0) + 1;
+}
+
 function getCollectionLabels(collection) {
   const labels = {
     resources: { kicker: "Equipo", single: "recurso", secondary: "Rol / descripción" },
@@ -763,7 +1005,13 @@ function safeDocumentationUrl(value) {
 }
 
 function sorted(items) {
-  return [...items].sort((a, b) => Number(a.order || 9999) - Number(b.order || 9999) || a.name.localeCompare(b.name));
+  return [...items].sort(
+    (a, b) => Number(a.order || 9999) - Number(b.order || 9999) || sortLabel(a).localeCompare(sortLabel(b)),
+  );
+}
+
+function sortLabel(item) {
+  return item.name || item.title || "";
 }
 
 function nextLocalOrder(collection) {
@@ -827,3 +1075,7 @@ window.createProject = createProject;
 window.updateProject = updateProject;
 window.createInitiative = createInitiative;
 window.updateInitiative = updateInitiative;
+window.openKanbanTaskModal = openKanbanTaskModal;
+window.saveKanbanTask = saveKanbanTask;
+window.deleteKanbanTask = deleteKanbanTask;
+window.renderKanbanRelatedSelector = renderKanbanRelatedSelector;

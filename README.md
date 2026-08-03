@@ -11,6 +11,7 @@ The app provides:
 - Allocation editing by cell with fixed percentages: 20%, 25%, 33%, 50%, 75%, and 100%.
 - Capacity warnings when a resource is assigned above 100% in a month.
 - Weekly detail pages with epics, tasks, local resources, progress and exports.
+- A personal Kanban board for lightweight task tracking.
 - Simple JSON persistence without a database.
 
 ## Tech Stack
@@ -75,6 +76,7 @@ The file contains:
 - `projects`: client or delivery projects.
 - `initiatives`: internal initiatives.
 - `allocations`: monthly assignments connecting a resource to a project or initiative.
+- `kanban_tasks`: personal Kanban cards shown in the main dashboard Kanban tab.
 
 If `data/config.json` is missing, the app creates it automatically with a default structure.
 
@@ -126,6 +128,8 @@ Projects can also include an optional documentation link, shown from the main pl
 Initiatives are internal or strategic workstreams. Each initiative has a name, description, status, color, and order.
 
 Allocations connect one resource to one project or initiative in a specific month. Each allocation has a fixed percentage and optional notes.
+
+Kanban tasks are personal cards managed from the main dashboard. They can move between `To Do`, `In Progress`, `Blocked`, and `Completed`, and can optionally reference a project or initiative.
 
 ## Project and Initiative Detail Pages
 

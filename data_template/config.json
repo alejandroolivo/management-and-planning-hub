@@ -86,5 +86,43 @@
       "percentage": 25,
       "notes": ""
     }
+  ],
+  "kanban_tasks": [
+    {
+      "id": "kanban_demo_review_capacity",
+      "title": "Review next month capacity",
+      "description": "Check underallocations and overloads before the weekly planning meeting.",
+      "status": "todo",
+      "related_type": "",
+      "related_id": "",
+      "order": 1
+    },
+    {
+      "id": "kanban_demo_prepare_alpha_notes",
+      "title": "Prepare Alpha meeting notes",
+      "description": "Collect blockers and decisions for the next client sync.",
+      "status": "in_progress",
+      "related_type": "project",
+      "related_id": "proj_demo_alpha",
+      "order": 1
+    },
+    {
+      "id": "kanban_demo_lab_followup",
+      "title": "Follow up AI Lab benchmark",
+      "description": "Confirm whether benchmark results are ready to share.",
+      "status": "blocked",
+      "related_type": "initiative",
+      "related_id": "init_demo_lab",
+      "order": 1
+    },
+    {
+      "id": "kanban_demo_cleanup",
+      "title": "Clean completed demo actions",
+      "description": "",
+      "status": "completed",
+      "related_type": "",
+      "related_id": "",
+      "order": 1
+    }
   ]
 }
